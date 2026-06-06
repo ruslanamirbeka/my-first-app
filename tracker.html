@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Day Harmony Tracker</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons (для красивых иконок) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: radial-gradient(circle at top right, #1e1b4b, #0f172a);
+        }
+        .neo-card {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+    </style>
+</head>
+<body class="text-slate-100 min-h-screen flex flex-col justify-between antialiased">
+
+    <!-- Header -->
+    <header class="border-b border-slate-800/80 bg-slate-900/50 backdrop-blur px-6 py-4">
+        <div class="max-w-6xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="p-2 bg-indigo-600/20 text-indigo-400 rounded-xl border border-indigo-500/30">
+                    <i data-lucide="sparkles" class="w-6 h-6 animate-pulse"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
+                        Day Harmony Tracker
+                    </h1>
+                    <p class="text-xs text-slate-400">Вайбкодинг: управление внутренними ресурсами</p>
+                </div>
+            </div>
+            <button onclick="resetStats()" class="flex items-center gap-2 text-xs font-medium text-slate-400 hover:text-white transition-colors bg-slate-800/50 hover:bg-slate-800 px-3 py-2 rounded-lg border border-slate-750">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Сбросить день
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-6xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 flex-grow">
+        
+        <!-- Left Column: Controls & Actions -->
+        <div class="lg:col-span-7 flex flex-col gap-6">
+            
+            <!-- Resources Status Cards -->
+            <div class="grid grid-cols-3 gap-4">
+                <!-- Energy -->
+                <div class="neo-card p-4 rounded-2xl flex flex-col justify-between">
+                    <div class="flex justify-between items-start mb-2">
+                        <span class="text-xs font-semibold text-amber-400 tracking-wider uppercase">Энергия</span>
+                        <i data-lucide="zap" class="w-4 h-4 text-amber-400"></i>
+                    </div>
+                    <div class="flex items-baseline gap-1">
+                        <span id="val-energy" class="text-3xl font-bold transition-all duration-300">50</span>
+                        <span class="text-xs text-slate-500">%</span>
+                    </div>
+                    <div class="w-full bg-slate-800 h-1.5 rounded-full mt-3 overflow-hidden">
+                        <div id="bar-energy" class="bg-gradient-to-r from-amber-500 to-orange-400 h-full transition-all duration-500 ease-out" style="width: 50%"></div>
+                    </div>
+                </div>
+
+                <!-- Focus -->
+                <div class="neo-card p-4 rounded-2xl flex flex-col justify-between">
+                    <div class="flex justify-between items-start mb-2">
+                        <span class="text-xs font-semibold text-emerald-400 tracking-wider uppercase">Фокус</span>
+                        <i data-lucide="target" class="w-4 h-4 text-emerald-400"></i>
+                    </div>
+                    <div class="flex items-baseline gap-1">
+                        <span id="val-focus" class="text-3xl font-bold transition-all duration-300">50</span>
+                        <span class="text-xs text-slate-500">%</span>
+                    </div>
+                    <div class="w-full bg-slate-800 h-1.5 rounded-full mt-3 overflow-hidden">
+                        <div id="bar-focus" class="bg-gradient-to-r from-emerald-500 to-teal-400 h-full transition-all duration-500 ease-out" style="width: 50%"></div>
+                    </div>
+                </div>
+
+                <!-- Mood -->
+                <div class="neo-card p-4 rounded-2xl flex flex-col justify-between">
+                    <div class="flex justify-between items-start mb-2">
+                        <span class="text-xs font-semibold text-pink-400 tracking-wider uppercase">Настроение</span>
+                        <i data-lucide="smile" class="w-4 h-4 text-pink-400"></i>
+                    </div>
+                    <div class="flex items-baseline gap-1">
+                        <span id="val-mood" class="text-3xl font-bold transition-all duration-300">50</span>
+                        <span class="text-xs text-slate-500">%</span>
+                    </div>
+                    <div class="w-full bg-slate-800 h-1.5 rounded-full mt-3 overflow-hidden">
+                        <div id="bar-mood" class="bg-gradient-to-r from-pink-500 to-rose-400 h-full transition-all duration-500 ease-out" style="width: 50%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Grid -->
+            <div class="neo-card p-6 rounded-2xl">
+                <h3 class="text-sm font-semibold text-slate-400 mb-4 tracking-wide uppercase">Добавить действие в текущий момент</h3>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3" id="actions-container">
+                    <!-- Будет заполнено через JS для удобства модификации -->
+                </div>
+            </div>
+
+            <!-- Advice Section -->
+            <div class="bg-gradient-to-r from-indigo-950/40 to-slate-900/40 border border-indigo-500/20 p-5 rounded-2xl flex gap-4 items-start">
+                <div class="p-2.5 bg-indigo-500/10 text-indigo-400 rounded-xl shrink-0 mt-0.5">
+                    <i data-lucide="lightbulb" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h4 class="text-sm font-semibold text-indigo-300 mb-1">Рекомендация ИИ-Ассистента</h4>
+                    <p id="ai-advice" class="text-sm text-slate-300 transition-all duration-300">Баланс в норме. Вы отлично распределяете нагрузку. Продолжайте в том же духе!</p>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Right Column: Analytics & Log -->
+        <div class="lg:col-span-5 flex flex-col gap-6">
+            
+            <!-- Chart Card -->
+            <div class="neo-card p-6 rounded-2xl flex flex-col items-center justify-center min-h-[320px]">
+                <h3 class="text-sm font-semibold text-slate-400 mb-4 self-start tracking-wide uppercase">Баланс геометрии состояния</h3>
+                <div class="w-full max-w-[260px] aspect-square">
+                    <canvas id="harmonyChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Activity Log -->
+            <div class="neo-card p-6 rounded-2xl flex-grow flex flex-col">
+                <h3 class="text-sm font-semibold text-slate-400 mb-3 tracking-wide uppercase">История за день</h3>
+                <div id="log-container" class="flex flex-col gap-2 overflow-y-auto max-h-[180px] pr-1 text-xs text-slate-400">
+                    <div class="text-center py-4 text-slate-500 italic">Событий пока нет. Сделайте что-нибудь!</div>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-900 bg-slate-950/40 text-center py-3 text-xs text-slate-500">
+        Создано в синергии человека и ИИ • Стек: Tailwind CSS 4.0 & Chart.js
+    </footer>
+
+    <script>
+        // Начальное состояние
+        let stats = { energy: 50, focus: 50, mood: 50 };
+        let chartInstance = null;
+
+        // Конфигурация действий
+        const actions = [
+            { id: 'work', name: 'Глубокая работа', icon: 'briefcase', color: 'bg-emerald-600/10 text-emerald-400 border-emerald-500/20 hover:bg-emerald-600/20', changes: { energy: -15, focus: +25, mood: -5 } },
+            { id: 'sport', name: 'Тренировка / Спорт', icon: 'dumbbell', color: 'bg-amber-600/10 text-amber-400 border-amber-500/20 hover:bg-amber-600/20', changes: { energy: -20, focus: +10, mood: +25 } },
+            { id: 'coffee', name: 'Чашка эспрессо', icon: 'coffee', color: 'bg-orange-600/10 text-orange-400 border-orange-500/20 hover:bg-orange-600/20', changes: { energy: +20, focus: +10, mood: +5 } },
+            { id: 'rest', name: 'Качественный отдых', icon: 'battery-charging', color: 'bg-sky-600/10 text-sky-400 border-sky-500/20 hover:bg-sky-600/20', changes: { energy: +25, focus: -15, mood: +10 } },
+            { id: 'social', name: 'Соцсети / Скроллинг', icon: 'smartphone', color: 'bg-pink-600/10 text-pink-400 border-pink-500/20 hover:bg-pink-600/20', changes: { energy: -10, focus: -25, mood: -10 } },
+            { id: 'walk', name: 'Прогулка на воздухе', icon: 'trees', color: 'bg-teal-600/10 text-teal-400 border-teal-500/20 hover:bg-teal-600/20', changes: { energy: +10, focus: +5, mood: +15 } }
+        ];
+
+        // Инициализация интерфейса при загрузке
+        window.addEventListener('DOMContentLoaded', () => {
+            renderActionButtons();
+            initChart();
+            updateUI();
+            lucide.createIcons();
+        });
+
+        // Отрендерить кнопки
+        function renderActionButtons() {
+            const container = document.getElementById('actions-container');
+            container.innerHTML = actions.map(act => `
+                <button onclick="applyAction('${act.id}', this)" class="flex flex-col items-center gap-3 p-4 rounded-xl border text-center transition-all duration-200 active:scale-95 cursor-pointer ${act.color}">
+                    <i data-lucide="${act.icon}" class="w-5 h-5"></i>
+                    <span class="text-xs font-medium text-slate-200">${act.name}</span>
+                </button>
+            `).join('');
+        }
+
+        // Логика применения действия
+        function applyAction(actionId, element) {
+            const action = actions.find(a => a.id === actionId);
+            if (!action) return;
+
+            // Эффект микро-анимации кнопки при клике
+            element.classList.add('scale-95', 'opacity-80');
+            setTimeout(() => element.classList.remove('scale-95', 'opacity-80'), 150);
+
+            // Обновляем показатели с границами [0, 100]
+            Object.keys(action.changes).forEach(key => {
+                stats[key] = Math.max(0, Math.min(100, stats[key] + action.changes[key]));
+            });
+
+            updateUI();
+            addToLog(action);
+        }
+
+        // Обновление интерфейса (текст, шкалы, графики, советы)
+        function updateUI() {
+            // Текстовые цифры
+            document.getElementById('val-energy').innerText = stats.energy;
+            document.getElementById('val-focus').innerText = stats.focus;
+            document.getElementById('val-mood').innerText = stats.mood;
+
+            // Линейные шкалы
+            document.getElementById('bar-energy').style.width = `${stats.energy}%`;
+            document.getElementById('bar-focus').style.width = `${stats.focus}%`;
+            document.getElementById('bar-mood').style.width = `${stats.mood}%`;
+
+            // Обновление графика
+            if (chartInstance) {
+                chartInstance.data.datasets[0].data = [stats.energy, stats.focus, stats.mood];
+                chartInstance.update();
+            }
+
+            // Динамический совет
+            updateAdvice();
+        }
+
+        // Генератор умных советов ИИ
+        function updateAdvice() {
+            const adviceEl = document.getElementById('ai-advice');
+            
+            if (stats.energy < 30 && stats.focus > 60) {
+                adviceEl.innerText = "Внимание: вы выжимаете фокус на пустом баке. Энергия критически низкая. Срочно переключитесь на качественный отдых или выйдите на прогулку.";
+            } else if (stats.focus < 30 && stats.energy > 60) {
+                adviceEl.innerText = "Энергии много, но фокус рассеян. Отличный момент для спорта или прогулки, чтобы структурировать мысли, а не сливать силы в соцсети.";
+            } else if (stats.mood < 30) {
+                adviceEl.innerText = "Эмоциональное выгорание близко. Отложите «глубокую работу». Позвольте себе прогулку, хорошую музыку или то, что гарантированно поднимает вам настроение.";
+            } else if (stats.energy > 75 && stats.focus > 75) {
+                adviceEl.innerText = "Идеальное состояние! Пик продуктивности. Направляйте этот мощный заряд на самые сложные архитектурные задачи или важные проекты.";
+            } else {
+                adviceEl.innerText = "Баланс в норме. Вы отлично распределяете нагрузку. Чередуйте фазы напряжения и расслабления для сохранения этого вайба.";
+            }
+        }
+
+        // Добавление в лог событий
+        function addToLog(action) {
+            const container = document.getElementById('log-container');
+            if (container.innerText.includes('Событий пока нет')) {
+                container.innerHTML = '';
+            }
+
+            const now = new Date();
+            const timeStr = now.toTimeString().split(' ')[0].substring(0, 5);
+
+            const formatChange = (num) => num > 0 ? `+${num}` : num;
+            const details = Object.entries(action.changes)
+                .map(([k, v]) => `${k === 'energy' ? '⚡' : k === 'focus' ? '🎯' : '✨'}${formatChange(v)}`)
+                .join(' ');
+
+            const item = document.createElement('div');
+            item.className = "flex justify-between items-center bg-slate-800/40 p-2 rounded-lg border border-slate-800 animate-fadeIn";
+            item.innerHTML = `
+                <span class="font-medium text-slate-300">${timeStr} — ${action.name}</span>
+                <span class="text-[10px] font-mono text-slate-400 px-1.5 py-0.5 bg-slate-900 rounded">${details}</span>
+            `;
+            container.insertBefore(item, container.firstChild);
+        }
+
+        // Сброс данных
+        function resetStats() {
+            stats = { energy: 50, focus: 50, mood: 50 };
+            updateUI();
+            document.getElementById('log-container').innerHTML = `<div class="text-center py-4 text-slate-500 italic">День начат заново. Баланс восстановлен!</div>`;
+        }
+
+        // Настройка Chart.js (Радарная диаграмма баланса)
+        function initChart() {
+            const ctx = document.getElementById('harmonyChart').getContext('2d');
+            chartInstance = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['Энергия ⚡', 'Фокус 🎯', 'Настроение ✨'],
+                    datasets: [{
+                        data: [stats.energy, stats.focus, stats.mood],
+                        backgroundColor: 'rgba(99, 102, 241, 0.2)',
+                        borderColor: 'rgba(129, 140, 248, 1)',
+                        borderWidth: 2,
+                        pointBackgroundColor: 'rgba(244, 63, 94, 1)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgba(99, 102, 241, 1)'
+                    }]
+                },
+                options: {
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        r: {
+                            angleLines: { color: 'rgba(255, 255, 255, 0.1)' },
+                            grid: { color: 'rgba(255, 255, 255, 0.08)' },
+                            pointLabels: { color: 'rgba(226, 232, 240, 0.8)', font: { size: 11, weight: '500' } },
+                            ticks: { display: false },
+                            min: 0,
+                            max: 100
+                        }
+                    },
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+        }
+    </script>
+</body>
+</html>
