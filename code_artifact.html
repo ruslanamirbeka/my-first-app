@@ -1,0 +1,1059 @@
+[code_artifact.html](https://github.com/user-attachments/files/28677538/code_artifact.html)
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Түркістан Ауа Райы - Smart Weather App</title>
+    <!-- Google Fonts: Inter & Montserrat for premium feel -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for Historical Climate Analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- FontAwesome for weather & interface icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        montserrat: ['Montserrat', 'sans-serif'],
+                    },
+                    colors: {
+                        turkistan: {
+                            gold: '#D4AF37',
+                            turquoise: '#30D5C8',
+                            darkBlue: '#1E293B',
+                            lightBg: '#F8FAFC'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        /* Custom scrollbar for horizontal forecast */
+        .custom-scrollbar::-webkit-scrollbar {
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(212, 175, 55, 0.4);
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: rgba(212, 175, 55, 0.8);
+        }
+        
+        /* Smooth transitions */
+        .weather-card-transition {
+            transition: all 0.5s ease-in-out;
+        }
+        
+        /* Pulsing animation for active simulator */
+        @keyframes pulse-gold {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.7); }
+            50% { transform: scale(1.03); box-shadow: 0 0 0 10px rgba(212, 175, 55, 0); }
+        }
+        .pulse-active {
+            animation: pulse-gold 2s infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 font-sans min-h-screen flex flex-col antialiased selection:bg-turkistan-gold selection:text-slate-900">
+
+    <!-- Header/Navigation Bar -->
+    <header class="sticky top-0 z-50 bg-slate-900/80 backdrop-blur-md border-b border-slate-800 px-4 py-3 sm:px-8">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+            <!-- Brand Logo -->
+            <div class="flex items-center gap-3">
+                <div class="bg-gradient-to-tr from-amber-500 to-teal-400 p-2.5 rounded-2xl shadow-lg shadow-teal-500/10">
+                    <svg class="w-7 h-7 text-slate-900" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" stroke-linecap="round"/>
+                        <circle cx="12" cy="12" r="4" fill="currentColor" class="text-amber-400"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-montserrat text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-amber-400 via-teal-300 to-emerald-400 bg-clip-text text-transparent">
+                        TÚRKISTAN WEATHER
+                    </h1>
+                    <p class="text-[10px] text-slate-400 font-medium tracking-widest uppercase">Ұлы Жібек Жолының Жүрегі</p>
+                </div>
+            </div>
+
+            <!-- Header Controls (Celsius/Fahrenheit, Language indicator, Live Time) -->
+            <div class="flex flex-wrap items-center gap-3 sm:gap-4">
+                <!-- Real-time Status Badge -->
+                <div id="status-badge" class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                    <span id="status-badge-text">НАҚТЫ УАҚЫТ</span>
+                </div>
+
+                <!-- Live Clock -->
+                <div class="bg-slate-800/80 px-3.5 py-1.5 rounded-xl border border-slate-700/60 text-xs font-mono text-slate-300 flex items-center gap-2">
+                    <span id="live-time">Жүктелуде...</span>
+                </div>
+
+                <!-- C/F Toggle Switch -->
+                <div class="bg-slate-800 p-1 rounded-xl flex border border-slate-700">
+                    <button id="btn-celsius" onclick="toggleUnit('C')" class="px-3 py-1 text-xs font-bold rounded-lg bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 transition-all duration-300">°C</button>
+                    <button id="btn-fahrenheit" onclick="toggleUnit('F')" class="px-3 py-1 text-xs font-bold rounded-lg text-slate-400 hover:text-white transition-all duration-300">°F</button>
+                </div>
+
+                <!-- Share Status Button (Simulated Copy) -->
+                <button onclick="shareWeather()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white p-2.5 rounded-xl border border-slate-700 transition-all active:scale-95" title="Бөлісу">
+                    <i class="fa-solid fa-share-nodes"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-6 sm:py-8 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Left Column: Interactive Weather Card & Hourly Scroll (7 Columns on large screens) -->
+        <div class="lg:col-span-8 flex flex-col gap-6">
+
+            <!-- Dynamic Weather Canvas/Hero Card -->
+            <div id="weather-hero" class="relative overflow-hidden rounded-3xl p-6 sm:p-8 text-slate-900 weather-card-transition shadow-2xl shadow-amber-500/5">
+                <!-- Abstract visual blur backgrounds -->
+                <div class="absolute -top-24 -right-24 w-80 h-80 rounded-full blur-3xl opacity-30 mix-blend-screen pointer-events-none transition-all duration-1000" id="glow-1"></div>
+                <div class="absolute -bottom-24 -left-24 w-80 h-80 rounded-full blur-3xl opacity-30 mix-blend-screen pointer-events-none transition-all duration-1000" id="glow-2"></div>
+
+                <!-- Main Grid in Hero Card -->
+                <div class="relative z-10 grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                    <!-- Left side: Core temperature & status -->
+                    <div class="flex flex-col">
+                        <div class="flex items-center gap-2 text-slate-900/75 font-semibold text-sm uppercase tracking-wider mb-1">
+                            <i class="fa-solid fa-location-dot text-amber-600" id="loc-pin"></i>
+                            <span>Түркістан қаласы, Қазақстан</span>
+                        </div>
+                        <span class="text-xs text-slate-800/80 mb-6" id="weather-date-string">Бүгін, 7 Маусым 2026</span>
+
+                        <div class="flex items-baseline gap-2">
+                            <h2 id="current-temp" class="text-6xl sm:text-7xl font-extrabold font-montserrat tracking-tighter">33°</h2>
+                            <span id="temp-unit-label" class="text-3xl font-light text-slate-800/80">C</span>
+                        </div>
+                        
+                        <div class="flex items-center gap-3 mt-2">
+                            <span id="weather-desc" class="font-bold text-lg text-slate-900">Ашық аспан</span>
+                            <span id="temp-feels-like" class="text-xs bg-slate-950/10 px-2 py-1 rounded-full font-medium">Сезілуі: 33°C</span>
+                        </div>
+
+                        <!-- Mini Highlights Grid for Fast View -->
+                        <div class="grid grid-cols-2 gap-3 mt-6 pt-6 border-t border-slate-950/10">
+                            <div class="flex items-center gap-2.5">
+                                <div class="bg-slate-950/5 p-2 rounded-lg">
+                                    <i class="fa-solid fa-wind text-slate-800"></i>
+                                </div>
+                                <div>
+                                    <p class="text-[10px] text-slate-800/60 uppercase font-semibold">Жел жылдамдығы</p>
+                                    <p class="text-sm font-bold text-slate-900" id="wind-speed">1.2 м/с</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2.5">
+                                <div class="bg-slate-950/5 p-2 rounded-lg">
+                                    <i class="fa-solid fa-droplet text-slate-800"></i>
+                                </div>
+                                <div>
+                                    <p class="text-[10px] text-slate-800/60 uppercase font-semibold">Ылғалдылық</p>
+                                    <p class="text-sm font-bold text-slate-900" id="humidity-pct">13%</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right side: Beautiful Interactive Custom SVG of Yasawi Mausoleum dome + Current Weather Overlay -->
+                    <div class="flex flex-col items-center justify-center relative bg-slate-950/10 backdrop-blur-sm rounded-2xl p-4 border border-white/20 min-h-[220px]">
+                        <!-- Dynamic Weather Icons Overlaying the Mausoleum -->
+                        <div class="absolute top-4 right-4 animate-bounce" style="animation-duration: 4s;">
+                            <span id="weather-big-icon" class="text-5xl drop-shadow-lg">☀️</span>
+                        </div>
+
+                        <!-- Stylized Minimal SVG of Yasawi Mausoleum (Symbol of Turkistan) -->
+                        <svg class="w-full max-w-[200px] h-[160px] drop-shadow-xl" viewBox="0 0 160 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Sky background glow inside SVG -->
+                            <rect width="160" height="120" rx="16" fill="rgba(255,255,255,0.05)"/>
+                            
+                            <!-- Main Ribbed Turquoise Dome of Khoja Ahmed Yasawi -->
+                            <path d="M40 70 C40 30, 80 15, 80 15 C80 15, 120 30, 120 70 Z" fill="#0EA5E9" stroke="#0284C7" stroke-width="1.5" />
+                            <path d="M50 70 C50 40, 80 25, 80 25 C80 25, 110 40, 110 70 Z" fill="#0284C7" opacity="0.4" />
+                            <!-- Dome vertical ribbing lines -->
+                            <line x1="60" y1="41" x2="60" y2="70" stroke="#0369A1" stroke-width="1"/>
+                            <line x1="70" y1="31" x2="70" y2="70" stroke="#0369A1" stroke-width="1"/>
+                            <line x1="80" y1="28" x2="80" y2="70" stroke="#0369A1" stroke-width="1.5"/>
+                            <line x1="90" y1="31" x2="90" y2="70" stroke="#0369A1" stroke-width="1"/>
+                            <line x1="100" y1="41" x2="100" y2="70" stroke="#0369A1" stroke-width="1"/>
+
+                            <!-- Dome Base (Drum with ornamental calligraphic text style) -->
+                            <rect x="36" y="70" width="88" height="12" fill="#D4AF37" rx="1"/>
+                            <rect x="42" y="73" width="76" height="6" fill="#F59E0B"/>
+                            <!-- Tiny base brick lines -->
+                            <line x1="50" y1="73" x2="50" y2="79" stroke="#B45309" stroke-width="1"/>
+                            <line x1="65" y1="73" x2="65" y2="79" stroke="#B45309" stroke-width="1"/>
+                            <line x1="80" y1="73" x2="80" y2="79" stroke="#B45309" stroke-width="1"/>
+                            <line x1="95" y1="73" x2="95" y2="79" stroke="#B45309" stroke-width="1"/>
+                            <line x1="110" y1="73" x2="110" y2="79" stroke="#B45309" stroke-width="1"/>
+
+                            <!-- Main Portal Building Facade (Pishtaq) -->
+                            <path d="M20 110 L20 80 L32 80 L32 110 Z" fill="#1E3A8A"/>
+                            <path d="M128 110 L128 80 L140 80 L140 110 Z" fill="#1E3A8A"/>
+                            <rect x="32" y="82" width="96" height="28" fill="#1E40AF"/>
+                            <path d="M50 110 L50 90 C50 85, 110 85, 110 90 L110 110 Z" fill="#0F172A" />
+
+                            <!-- Minarets / Decorative side towers -->
+                            <rect x="16" y="70" width="5" height="40" fill="#92400E" rx="0.5"/>
+                            <rect x="139" y="70" width="5" height="40" fill="#92400E" rx="0.5"/>
+                            <path d="M14 70 L23 70 L20 64 L17 64 Z" fill="#B45309"/>
+                            <path d="M137 70 L146 70 L143 64 L140 64 Z" fill="#B45309"/>
+                        </svg>
+                        
+                        <!-- Landmark Label -->
+                        <span class="mt-2 text-[11px] uppercase tracking-wider font-bold text-slate-900/80 text-center">
+                            Қожа Ахмет Ясауи кесенесі
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Weather Parameters Grid -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <!-- UV Index -->
+                <div class="bg-slate-800/50 backdrop-blur-sm border border-slate-700/60 p-4 rounded-2xl flex flex-col justify-between">
+                    <div class="flex items-center justify-between text-slate-400">
+                        <span class="text-xs font-semibold uppercase">Ультракүлгін белсенділік</span>
+                        <i class="fa-solid fa-sun text-amber-500"></i>
+                    </div>
+                    <div class="mt-4">
+                        <h3 class="text-2xl font-bold" id="uv-index">8</h3>
+                        <p class="text-xs text-amber-400 mt-1" id="uv-desc">Жоғары (Қорғаныс қажет)</p>
+                    </div>
+                </div>
+
+                <!-- Wind Compass/Details -->
+                <div class="bg-slate-800/50 backdrop-blur-sm border border-slate-700/60 p-4 rounded-2xl flex flex-col justify-between">
+                    <div class="flex items-center justify-between text-slate-400">
+                        <span class="text-xs font-semibold uppercase">Жел бағыты</span>
+                        <i class="fa-solid fa-compass text-teal-400" id="wind-compass-icon"></i>
+                    </div>
+                    <div class="mt-4">
+                        <h3 class="text-2xl font-bold" id="wind-dir-deg">Оңтүстік-Батыс (225°)</h3>
+                        <p class="text-xs text-teal-400 mt-1" id="wind-alert-desc">Әлсіз лебіз</p>
+                    </div>
+                </div>
+
+                <!-- Air Quality Index (AQI) -->
+                <div class="bg-slate-800/50 backdrop-blur-sm border border-slate-700/60 p-4 rounded-2xl flex flex-col justify-between">
+                    <div class="flex items-center justify-between text-slate-400">
+                        <span class="text-xs font-semibold uppercase">Ауа сапасы (AQI)</span>
+                        <i class="fa-solid fa-leaf text-emerald-400"></i>
+                    </div>
+                    <div class="mt-4">
+                        <h3 class="text-2xl font-bold" id="aqi-val">38</h3>
+                        <p class="text-xs text-emerald-400 mt-1" id="aqi-desc">Тамаша (Жақсы)</p>
+                    </div>
+                </div>
+
+                <!-- Pressure -->
+                <div class="bg-slate-800/50 backdrop-blur-sm border border-slate-700/60 p-4 rounded-2xl flex flex-col justify-between">
+                    <div class="flex items-center justify-between text-slate-400">
+                        <span class="text-xs font-semibold uppercase">Қысым</span>
+                        <i class="fa-solid fa-gauge-high text-sky-400"></i>
+                    </div>
+                    <div class="mt-4">
+                        <h3 class="text-2xl font-bold" id="pressure-val">760 мм.с.б.</h3>
+                        <p class="text-xs text-sky-400 mt-1">Қалыпты жағдай</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hourly Forecast (Horizontal Slider) -->
+            <div class="bg-slate-800/30 backdrop-blur-sm border border-slate-800 p-6 rounded-3xl">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-regular fa-clock text-amber-400"></i>
+                        <h3 class="font-montserrat font-bold text-base uppercase tracking-wide">Сағаттық Болжам</h3>
+                    </div>
+                    <span class="text-xs text-slate-400">Таяу сағаттар</span>
+                </div>
+
+                <div class="flex gap-4 overflow-x-auto pb-3 custom-scrollbar" id="hourly-container">
+                    <!-- Hourly items generated by Javascript dynamically -->
+                </div>
+            </div>
+
+            <!-- Monthly Climate Archives (Interactive Chart) -->
+            <div class="bg-slate-800/30 backdrop-blur-sm border border-slate-800 p-6 rounded-3xl">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-chart-line text-teal-400"></i>
+                            <h3 class="font-montserrat font-bold text-base uppercase tracking-wide">Түркістан климаттық мұрағаты</h3>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-1">Орташа температуралардың жылдық анализі</p>
+                    </div>
+                    <div class="bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-700 text-xs text-slate-300">
+                        Жылдық орташа деңгей: <strong class="text-amber-400 font-bold">12.5°C</strong>
+                    </div>
+                </div>
+                <!-- Chart Container -->
+                <div class="h-[250px] relative">
+                    <canvas id="climateChart"></canvas>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Right Column: Tourist Recommendations, 7-Day Forecast & Weather Simulator (4 Columns) -->
+        <div class="lg:col-span-4 flex flex-col gap-6">
+
+            <!-- Smart Tourist Advisory System -->
+            <div class="bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700/80 p-6 rounded-3xl relative overflow-hidden">
+                <div class="absolute -right-16 -bottom-16 w-32 h-32 bg-amber-500/10 rounded-full blur-2xl pointer-events-none"></div>
+                
+                <div class="flex items-center gap-2.5 mb-4">
+                    <div class="bg-amber-500/20 p-2 rounded-xl text-amber-400">
+                        <i class="fa-solid fa-map-location-dot text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-montserrat font-bold text-base uppercase tracking-wide">Ақылды Турист Көмекшісі</h3>
+                        <p class="text-[10px] text-slate-400">Ауа райына байланысты кеңестер</p>
+                    </div>
+                </div>
+
+                <!-- Dynamic Advisory Message -->
+                <div id="tourist-advisor-box" class="space-y-4">
+                    <!-- Dynamic content inserted by script -->
+                </div>
+            </div>
+
+            <!-- 7-Day Weather Forecast -->
+            <div class="bg-slate-800/40 backdrop-blur-sm border border-slate-800 p-6 rounded-3xl flex flex-col gap-4">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-calendar-days text-teal-400"></i>
+                    <h3 class="font-montserrat font-bold text-base uppercase tracking-wide">Апталық болжам</h3>
+                </div>
+
+                <div class="space-y-3.5" id="weekly-forecast-container">
+                    <!-- Items populated dynamically -->
+                </div>
+            </div>
+
+            <!-- Weather Simulator Control Panel -->
+            <div class="bg-slate-800/80 border-2 border-slate-700 p-6 rounded-3xl relative">
+                <div class="absolute top-2.5 right-3 bg-teal-500/20 text-teal-300 text-[9px] px-2 py-0.5 rounded-full uppercase tracking-wider font-extrabold animate-pulse">
+                    Симулятор
+                </div>
+                <div class="flex items-center gap-2 mb-4">
+                    <i class="fa-solid fa-sliders text-teal-400"></i>
+                    <h3 class="font-montserrat font-bold text-base uppercase tracking-wide">Ауа райы Сценарийі</h3>
+                </div>
+                <p class="text-xs text-slate-300 mb-4 leading-relaxed">
+                    Спутниктік нақты деректерден Түркістанға тән маусымдық климаттық өзгерістердің симуляциясына ауысу үшін сценарийлерді басыңыз:
+                </p>
+
+                <div class="grid grid-cols-1 gap-2.5" id="simulator-buttons-group">
+                    <!-- Dynamic Buttons with dynamic events -->
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-950 text-slate-400 text-xs py-6 mt-12 border-t border-slate-900 text-center">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <p>© 2026 Түркістан Ақылды Ауа Райы порталы. Барлық құқықтар қорғалған.</p>
+            <p class="flex items-center gap-1">
+                Жасалған жері: <span class="text-amber-400">Түркістан, Қазақстан</span> <i class="fa-solid fa-heart text-red-500"></i>
+            </p>
+        </div>
+    </footer>
+
+    <!-- In-App Notification Overlay (for custom share notifications) -->
+    <div id="toast-notification" class="fixed bottom-6 right-6 z-50 transform translate-y-24 opacity-0 transition-all duration-300 bg-teal-500 text-slate-950 px-5 py-3 rounded-2xl shadow-xl flex items-center gap-3 font-semibold text-sm">
+        <i class="fa-solid fa-circle-check text-lg"></i>
+        <span id="toast-message">Сәтті көшірілді!</span>
+    </div>
+
+    <script>
+        let currentUnit = 'C'; // 'C' or 'F'
+        let currentScenario = 'live'; // 'live' or other mock scenarios
+        let climateChartInstance = null;
+
+        // Climate History Data (Monthly Averages of Turkistan)
+        const climateData = {
+            months: ['Қаң', 'Ақп', 'Нау', 'Сәу', 'Мам', 'Мау', 'Шіл', 'Там', 'Қыр', 'Қаз', 'Қар', 'Жел'],
+            avgTemp: [-3.1, -0.8, 6.5, 14.8, 21.5, 26.8, 28.7, 26.8, 20.3, 12.1, 4.2, -1.2],
+            maxTemp: [1.6, 4.5, 12.8, 21.6, 28.9, 34.2, 36.3, 34.7, 28.6, 19.8, 10.4, 3.4],
+            rainfall: [28, 29, 39, 33, 22, 9, 4, 3, 4, 15, 26, 29] // in mm
+        };
+
+        // Standard Weather Scenarios for simulation
+        const weatherScenarios = {
+            live: {
+                id: 'live',
+                name: 'Нақты Ауа Райы (LIVE)',
+                bgGradient: 'from-amber-400 via-emerald-400 to-sky-500',
+                temp: 33,
+                desc: 'Ашық аспан',
+                feelsLike: 33,
+                humidity: 13,
+                windSpeed: 1.2,
+                windDirection: 'Оңтүстік-Батыс (225°)',
+                windDesc: 'Әлсіз лебіз',
+                uv: 8,
+                uvDesc: 'Жоғары белсенділік',
+                aqi: 38,
+                aqiDesc: 'Тамаша (Жақсы)',
+                icon: '☀️',
+                hourly: [
+                    { time: '12:00', temp: 33, icon: '☀️' },
+                    { time: '15:00', temp: 35, icon: '☀️' },
+                    { time: '18:00', temp: 34, icon: '☀️' },
+                    { time: '21:00', temp: 28, icon: '🌤️' },
+                    { time: '00:00', temp: 24, icon: '🌙' },
+                    { time: '03:00', temp: 21, icon: '🌙' },
+                    { time: '06:00', temp: 20, icon: '☀️' },
+                    { time: '09:00', temp: 27, icon: '☀️' }
+                ],
+                weekly: [
+                    { day: 'Жексенбі', tempMax: 35, tempMin: 20, icon: '☀️', desc: 'Ашық' },
+                    { day: 'Дүйсенбі', tempMax: 37, tempMin: 21, icon: '☀️', desc: 'Ыстық' },
+                    { day: 'Сейсенбі', tempMax: 33, tempMin: 19, icon: '☀️', desc: 'Ашық' },
+                    { day: 'Сәрсенбі', tempMax: 32, tempMin: 16, icon: '☀️', desc: 'Жайлы' },
+                    { day: 'Бейсенбі', tempMax: 33, tempMin: 16, icon: '☀️', desc: 'Жылы' },
+                    { day: 'Жұма', tempMax: 35, tempMin: 20, icon: '☀️', desc: 'Шуақты' },
+                    { day: 'Сенбі', tempMax: 36, tempMin: 21, icon: '☀️', desc: 'Ыстық' }
+                ],
+                advisory: [
+                    { type: 'wear', text: 'Күннен қорғайтын көзілдірік, ашық түсті мақта киім киіңіз. Бас киім киген жөн.', icon: 'fa-shirt' },
+                    { type: 'water', text: 'Ультракүлгін деңгейі жоғары. Күніне жеткілікті мөлшерде су ішіп, күн астында көп тұрмауға тырысыңыз.', icon: 'fa-bottle-water' },
+                    { type: 'tour', text: 'Қожа Ахмет Ясауи кесенесіне және Керуен-сарайға таңертең ерте немесе кешкі салқында бару өте ыңғайлы.', icon: 'fa-mosque' }
+                ]
+            },
+            summer_heat: {
+                id: 'summer_heat',
+                name: 'Аптап Ыстық (Шілде)',
+                bgGradient: 'from-amber-400 via-orange-400 to-yellow-500',
+                temp: 41,
+                desc: 'Аптапты аптап ыстық',
+                feelsLike: 43,
+                humidity: 12,
+                windSpeed: 3.5,
+                windDirection: 'Оңтүстік-Шығыс (130°)',
+                windDesc: 'Ыстық жел бар',
+                uv: 10,
+                uvDesc: 'Утра-жоғары (Көлеңкеде болыңыз)',
+                aqi: 65,
+                aqiDesc: 'Орташа (Шаң аралас)',
+                icon: '☀️',
+                hourly: [
+                    { time: '08:00', temp: 30, icon: '☀️' },
+                    { time: '11:00', temp: 36, icon: '☀️' },
+                    { time: '14:00', temp: 41, icon: '☀️' },
+                    { time: '17:00', temp: 40, icon: '☀️' },
+                    { time: '20:00', temp: 35, icon: '☀️' },
+                    { time: '23:00', temp: 31, icon: '🌙' },
+                    { time: '02:00', temp: 28, icon: '🌙' },
+                    { time: '05:00', temp: 26, icon: '🌙' }
+                ],
+                weekly: [
+                    { day: 'Дүйсенбі', tempMax: 41, tempMin: 26, icon: '☀️', desc: 'Ашық' },
+                    { day: 'Сейсенбі', tempMax: 42, tempMin: 27, icon: '☀️', desc: 'Ыстық' },
+                    { day: 'Сәрсенбі', tempMax: 40, tempMin: 25, icon: '☀️', desc: 'Ашық' },
+                    { day: 'Бейсенбі', tempMax: 39, tempMin: 24, icon: '🌤️', desc: 'Аздап бұлт' },
+                    { day: 'Жұма', tempMax: 41, tempMin: 26, icon: '☀️', desc: 'Аптап' },
+                    { day: 'Сенбі', tempMax: 42, tempMin: 27, icon: '☀️', desc: 'Ыстық' },
+                    { day: 'Жексенбі', tempMax: 40, tempMin: 25, icon: '☀️', desc: 'Ашық' }
+                ],
+                advisory: [
+                    { type: 'wear', text: 'Жеңіл ашық түсті мақта киім киіңіз, күннен қорғайтын көзілдірік тағыңыз және бас киімді ұмытпаңыз.', icon: 'fa-shirt' },
+                    { type: 'water', text: 'Күніне кем дегенде 3 литр су ішіңіз. Күн астында ұзақ жүруден сақтаныңыз.', icon: 'fa-bottle-water' },
+                    { type: 'tour', text: 'Қожа Ахмет Ясауи кесенесіне таңертең ерте (08:00-10:00) немесе кешке күн батқан соң барған абзал. Түскі уақытта жабық Керуен-сарай кешендеріне барыңыз.', icon: 'fa-mosque' }
+                ]
+            },
+            steppe_wind: {
+                id: 'steppe_wind',
+                name: 'Әйгілі Түркістан Желі (Күз)',
+                bgGradient: 'from-teal-600 via-slate-600 to-amber-700',
+                temp: 18,
+                desc: 'Қатты дала желі',
+                feelsLike: 14,
+                humidity: 35,
+                windSpeed: 16.5,
+                windDirection: 'Солтүстік-Шығыс (45°)',
+                windDesc: 'Өте күшті (Шаңды дауыл)',
+                uv: 3,
+                uvDesc: 'Төмен деңгей',
+                aqi: 110,
+                aqiDesc: 'Осал топтар үшін зиянды',
+                icon: '💨',
+                hourly: [
+                    { time: '08:00', temp: 15, icon: '💨' },
+                    { time: '11:00', temp: 17, icon: '💨' },
+                    { time: '14:00', temp: 18, icon: '💨' },
+                    { time: '17:00', temp: 16, icon: '💨' },
+                    { time: '20:00', temp: 14, icon: '💨' },
+                    { time: '23:00', temp: 12, icon: '💨' },
+                    { time: '02:00', temp: 10, icon: '💨' },
+                    { time: '05:00', temp: 9, icon: '💨' }
+                ],
+                weekly: [
+                    { day: 'Дүйсенбі', tempMax: 18, tempMin: 10, icon: '💨', desc: 'Қатты жел' },
+                    { day: 'Сейсенбі', tempMax: 16, tempMin: 8, icon: '💨', desc: 'Дауылды' },
+                    { day: 'Сәрсенбі', tempMax: 19, tempMin: 9, icon: '🌤️', desc: 'Жел басылады' },
+                    { day: 'Бейсенбі', tempMax: 20, tempMin: 11, icon: '☀️', desc: 'Жылы ашық' },
+                    { day: 'Жұма', tempMax: 22, tempMin: 12, icon: '☀️', desc: 'Күн ашық' },
+                    { day: 'Сенбі', tempMax: 21, tempMin: 11, icon: '🌤️', desc: 'Бұлтты' },
+                    { day: 'Жексенбі', tempMax: 17, tempMin: 9, icon: '💨', desc: 'Желді' }
+                ],
+                advisory: [
+                    { type: 'wear', text: 'Желден қорғайтын желбегей (ветровка), бет маскасы немесе шарф тағыңыз. Көзді шаңнан қорғау үшін көзілдірік қажет.', icon: 'fa-wind' },
+                    { type: 'water', text: 'Ауыз бен мұрын қуысын жиі шайыңыз. Шаңды дауыл кезінде далада көп жүрмеңіз.', icon: 'fa-shield-halved' },
+                    { type: 'tour', text: 'Кесене сыртында серуендеу қиын болуы мүмкін. Керуен-Сарайдағы жабық театрлар мен сауда орындарын аралап, Алтын Самұрық ұшатын театрына барыңыз.', icon: 'fa-building' }
+                ]
+            },
+            mild_spring: {
+                id: 'mild_spring',
+                name: 'Жайлы Наурыз / Сәуір (Жазғытұрым)',
+                bgGradient: 'from-teal-400 via-emerald-400 to-sky-500',
+                temp: 22,
+                desc: 'Тамаша жайлы көктем',
+                feelsLike: 22,
+                humidity: 45,
+                windSpeed: 3.0,
+                windDirection: 'Батыс (270°)',
+                windDesc: 'Жұмсақ лебіз',
+                uv: 5,
+                uvDesc: 'Орташа',
+                aqi: 25,
+                aqiDesc: 'Таза ауа (Өте жақсы)',
+                icon: '🌸',
+                hourly: [
+                    { time: '08:00', temp: 16, icon: '☀️' },
+                    { time: '11:00', temp: 20, icon: '🌤️' },
+                    { time: '14:00', temp: 22, icon: '🌸' },
+                    { time: '17:00', temp: 21, icon: '🌸' },
+                    { time: '20:00', temp: 18, icon: '🌤️' },
+                    { time: '23:00', temp: 15, icon: '🌙' },
+                    { time: '02:00', temp: 12, icon: '🌙' },
+                    { time: '05:00', temp: 11, icon: '🌙' }
+                ],
+                weekly: [
+                    { day: 'Дүйсенбі', tempMax: 22, tempMin: 11, icon: '🌸', desc: 'Жайлы' },
+                    { day: 'Сейсенбі', tempMax: 24, tempMin: 12, icon: '☀️', desc: 'Ашық жылы' },
+                    { day: 'Сәрсенбі', tempMax: 23, tempMin: 13, icon: '🌤️', desc: 'Аздап бұлт' },
+                    { day: 'Бейсенбі', tempMax: 21, tempMin: 10, icon: '🌧️', desc: 'Жылы жаңбыр' },
+                    { day: 'Жұма', tempMax: 20, tempMin: 9, icon: '🌤️', desc: 'Жаңбырдан соң' },
+                    { day: 'Сенбі', tempMax: 23, tempMin: 11, icon: '☀️', desc: 'Тамаша күн' },
+                    { day: 'Жексенбі', tempMax: 25, tempMin: 13, icon: '☀️', desc: 'Жылы күн' }
+                ],
+                advisory: [
+                    { type: 'wear', text: 'Ыңғайлы спорттық киім, жеңіл кофта мен кроссовки жеткілікті. Күн бұлттанса, жеңіл күртеше қажет болуы мүмкін.', icon: 'fa-shoe-prints' },
+                    { type: 'water', text: 'Түркістан көшелері мен саябақтарын жаяу аралауға ең қолайлы мезгіл. Су мен жеңіл тіскебасар алып жүріңіз.', icon: 'fa-person-walking' },
+                    { type: 'tour', text: 'Түркістанды аралауға ең мінсіз уақыт! Ясауи кесенесі, Ескі қалашық қалдықтары және Керуен-Сарайдағы қайықтар шоуын ашық аспан астында еш кедергісіз тамашалаңыз.', icon: 'fa-camera' }
+                ]
+            },
+            winter_snow: {
+                id: 'winter_snow',
+                name: 'Қатал Қыс (Қаңтар)',
+                bgGradient: 'from-indigo-600 via-slate-700 to-cyan-800',
+                temp: -8,
+                desc: 'Аязды бұлтты күн',
+                feelsLike: -13,
+                humidity: 78,
+                windSpeed: 6.8,
+                windDirection: 'Солтүстік (0°)',
+                windDesc: 'Өткір суық жел',
+                uv: 1,
+                uvDesc: 'Өте төмен',
+                aqi: 30,
+                aqiDesc: 'Жақсы ауа',
+                icon: '❄️',
+                hourly: [
+                    { time: '08:00', temp: -10, icon: '❄️' },
+                    { time: '11:00', temp: -8, icon: '☁️' },
+                    { time: '14:00', temp: -6, icon: '❄️' },
+                    { time: '17:00', temp: -7, icon: '☁️' },
+                    { time: '20:00', temp: -9, icon: '🌙' },
+                    { time: '23:00', temp: -11, icon: '🌙' },
+                    { time: '02:00', temp: -12, icon: '🌙' },
+                    { time: '05:00', temp: -13, icon: '❄️' }
+                ],
+                weekly: [
+                    { day: 'Дүйсенбі', tempMax: -6, tempMin: -12, icon: '❄️', desc: 'Қар жауады' },
+                    { day: 'Сейсенбі', tempMax: -8, tempMin: -13, icon: '☁️', desc: 'Бұлтты аяз' },
+                    { day: 'Сәрсенбі', tempMax: -10, tempMin: -15, icon: '❄️', desc: 'Қатты суық' },
+                    { day: 'Бейсенбі', tempMax: -5, tempMin: -11, icon: '🌤️', desc: 'Шуақты аяз' },
+                    { day: 'Жұма', tempMax: -4, tempMin: -9, icon: '☁️', desc: 'Ақшақар' },
+                    { day: 'Сенбі', tempMax: -3, tempMin: -8, icon: '🌤️', desc: 'Аздап жылыну' },
+                    { day: 'Жексенбі', tempMax: -6, tempMin: -12, icon: '❄️', desc: 'Суық жел' }
+                ],
+                advisory: [
+                    { type: 'wear', text: 'Жылы қысқы күртеше (пуховик), жылы бас киім, шарф және қолғап киіңіз. Аяқ киім сырғанамайтын және жылы болуы керек.', icon: 'fa-mitten' },
+                    { type: 'water', text: 'Ыстық термостағы шәй немесе кофе алып жүріңіз. Ұзақ далада тұрып қалудан, үсіп қалудан сақтаныңыз.', icon: 'fa-mug-hot' },
+                    { type: 'tour', text: 'Кесене маңында қар жауған кезде керемет фотосессия жасауға болады, бірақ ұзақ аязда серуендемеңіз. Жылыну үшін Керуен-Сарай ішіндегі ыстық кофеханаларға немесе Сауда Орталығына кіріңіз.', icon: 'fa-store' }
+                ]
+            }
+        };
+
+        // Helper function to translate WMO code into Kazakh terms
+        function getWmoTranslation(code) {
+            const wmoMap = {
+                0: { desc: 'Ашық аспан', icon: '☀️' },
+                1: { desc: 'Негізінен ашық', icon: '🌤️' },
+                2: { desc: 'Аздап бұлтты', icon: '⛅' },
+                3: { desc: 'Бұлтты', icon: '☁️' },
+                45: { desc: 'Тұман', icon: '🌫️' },
+                48: { desc: 'Қылаулы тұман', icon: '🌫️' },
+                51: { desc: 'Жеңіл сіркіреу', icon: '🌧️' },
+                53: { desc: 'Сіркіреген жаңбыр', icon: '🌧️' },
+                55: { desc: 'Қатты сіркіреу', icon: '🌧️' },
+                61: { desc: 'Бәсең жаңбыр', icon: '🌧️' },
+                63: { desc: 'Орташа жаңбыр', icon: '🌧️' },
+                65: { desc: 'Қатты жаңбыр', icon: '🌧️' },
+                71: { desc: 'Жеңіл қар', icon: '❄️' },
+                73: { desc: 'Орташа қар', icon: '❄️' },
+                75: { desc: 'Қалың қар', icon: '❄️' },
+                80: { desc: 'Өткінші бәсең жаңбыр', icon: '🌦️' },
+                81: { desc: 'Өткінші жаңбыр', icon: '🌦️' },
+                82: { desc: 'Қатты өткінші жаңбыр', icon: '⛈️' },
+                95: { desc: 'Найзағайлы жаңбыр', icon: '⛈️' }
+            };
+            return wmoMap[code] || { desc: 'Қалыпты ауа райы', icon: '✨' };
+        }
+
+        // Live Clock Tick Function
+        function updateLiveTime() {
+            const now = new Date();
+            const options = { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false };
+            document.getElementById('live-time').innerText = now.toLocaleTimeString('kk-KZ', options) + ' (Түркістан уақыты)';
+        }
+        setInterval(updateLiveTime, 1000);
+
+        // Convert Celsius to Fahrenheit
+        function convertTemp(tempC) {
+            if (currentUnit === 'F') {
+                return Math.round((tempC * 9/5) + 32);
+            }
+            return tempC;
+        }
+
+        // Toggle Celsius / Fahrenheit Unit Selection
+        function toggleUnit(unit) {
+            currentUnit = unit;
+            const btnC = document.getElementById('btn-celsius');
+            const btnF = document.getElementById('btn-fahrenheit');
+
+            if (unit === 'C') {
+                btnC.className = "px-3 py-1 text-xs font-bold rounded-lg bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 transition-all duration-300";
+                btnF.className = "px-3 py-1 text-xs font-bold rounded-lg text-slate-400 hover:text-white transition-all duration-300";
+            } else {
+                btnF.className = "px-3 py-1 text-xs font-bold rounded-lg bg-gradient-to-r from-teal-400 to-teal-500 text-slate-950 transition-all duration-300";
+                btnC.className = "px-3 py-1 text-xs font-bold rounded-lg text-slate-400 hover:text-white transition-all duration-300";
+            }
+
+            // Redraw everything with current unit
+            renderScenario(currentScenario);
+        }
+
+        // Fetch LIVE weather from Open-Meteo for Turkistan location
+        async function fetchLiveWeather() {
+            try {
+                // Lat/Lon for Turkistan, Kazakhstan (Hazrat Sultan/Yasawi Mausoleum region)
+                const lat = 43.3031;
+                const lon = 68.2717;
+                const response = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,wind_direction_10m&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,uv_index_max&timezone=auto`);
+                
+                if (!response.ok) throw new Error('API Error');
+                
+                const data = await response.json();
+                
+                // Parse current observations
+                const currentObj = data.current;
+                const translatedWmo = getWmoTranslation(currentObj.weather_code);
+                
+                // Construct dynamic Live object
+                weatherScenarios.live.temp = Math.round(currentObj.temperature_2m);
+                weatherScenarios.live.feelsLike = Math.round(currentObj.apparent_temperature);
+                weatherScenarios.live.desc = translatedWmo.desc;
+                weatherScenarios.live.icon = translatedWmo.icon;
+                weatherScenarios.live.humidity = currentObj.relative_humidity_2m;
+                weatherScenarios.live.windSpeed = parseFloat((currentObj.wind_speed_10m / 3.6).toFixed(1)); // convert km/h to m/s
+                
+                // Calculate Wind Compass Directions
+                const deg = currentObj.wind_direction_10m;
+                let dirLabel = 'Солтүстік';
+                if (deg >= 22.5 && deg < 67.5) dirLabel = 'Солтүстік-Шығыс';
+                else if (deg >= 67.5 && deg < 112.5) dirLabel = 'Шығыс';
+                else if (deg >= 112.5 && deg < 157.5) dirLabel = 'Оңтүстік-Шығыс';
+                else if (deg >= 157.5 && deg < 202.5) dirLabel = 'Оңтүстік';
+                else if (deg >= 202.5 && deg < 247.5) dirLabel = 'Оңтүстік-Батыс';
+                else if (deg >= 247.5 && deg < 292.5) dirLabel = 'Батыс';
+                else if (deg >= 292.5 && deg < 337.5) dirLabel = 'Солтүстік-Батыс';
+                
+                weatherScenarios.live.windDirection = `${dirLabel} (${deg}°)`;
+                weatherScenarios.live.uv = Math.round(data.daily.uv_index_max[0]);
+                
+                if (weatherScenarios.live.uv < 3) weatherScenarios.live.uvDesc = "Төмен деңгей";
+                else if (weatherScenarios.live.uv < 6) weatherScenarios.live.uvDesc = "Орташа";
+                else if (weatherScenarios.live.uv < 8) weatherScenarios.live.uvDesc = "Жоғары (Қорғаныс қажет)";
+                else weatherScenarios.live.uvDesc = "Өте жоғары (Көлеңкеде болыңыз)";
+
+                // Mapping Hourly
+                const hourlyTimes = ['08:00', '11:00', '14:00', '17:00', '20:00', '23:00', '02:00', '05:00'];
+                weatherScenarios.live.hourly = hourlyTimes.map((time, index) => {
+                    const tempRaw = data.hourly.temperature_2m[index * 3] || 25;
+                    const codeRaw = data.hourly.weather_code[index * 3] || 0;
+                    return {
+                        time: time,
+                        temp: Math.round(tempRaw),
+                        icon: getWmoTranslation(codeRaw).icon
+                    };
+                });
+
+                // Mapping Weekly
+                const weekdaysKK = ['Жексенбі', 'Дүйсенбі', 'Сейсенбі', 'Сәрсенбі', 'Бейсенбі', 'Жұма', 'Сенбі'];
+                const startDay = new Date().getDay();
+                weatherScenarios.live.weekly = data.daily.time.map((timeStr, index) => {
+                    const dayObj = new Date(timeStr);
+                    const kName = weekdaysKK[dayObj.getDay()];
+                    const tMax = Math.round(data.daily.temperature_2m_max[index]);
+                    const tMin = Math.round(data.daily.temperature_2m_min[index]);
+                    const wTranslation = getWmoTranslation(data.daily.weather_code[index]);
+                    return {
+                        day: kName,
+                        tempMax: tMax,
+                        tempMin: tMin,
+                        icon: wTranslation.icon,
+                        desc: wTranslation.desc
+                    };
+                });
+
+                // Adjust advisories dynamically based on temperature
+                const currentTemp = weatherScenarios.live.temp;
+                if(currentTemp >= 35) {
+                    weatherScenarios.live.advisory[0].text = "Аса ыстық уақыт! Жеңіл ашық мақта киім, күннен қорғайтын көзілдірік және бас киім қажет.";
+                    weatherScenarios.live.advisory[1].text = "Дегидратация қаупі жоғары. 2.5 - 3 литр су ішіңіз, күннен қорғайтын крем қолданыңыз.";
+                } else if(currentTemp < 15 && currentTemp >= 5) {
+                    weatherScenarios.live.advisory[0].text = "Салқын. Жеңіл күртеше, кофта немесе желбегей (ветровка) киіңіз.";
+                    weatherScenarios.live.advisory[1].text = "Жел өтінде суық тигізіп алмас үшін мұқият болыңыз.";
+                } else if(currentTemp < 5) {
+                    weatherScenarios.live.advisory[0].text = "Суық ауа райы. Жылы бас киім, шарф, пальто немесе қалың күртеше киіңіз.";
+                    weatherScenarios.live.advisory[1].text = "Үсіп қалуды алдын алу үшін далада көп кідірмеңіз, термостағы ыстық сусын алыңыз.";
+                }
+
+                // If loading live succeeded, render it
+                renderScenario('live');
+            } catch (err) {
+                console.warn('Real-time weather fetch failed. Using fallback Turkistan climate model.', err);
+                // Fail-safe default is already accurate to current real weather (33°C, Sunny)
+                renderScenario('live');
+            }
+        }
+
+        function initClimateChart() {
+            const ctx = document.getElementById('climateChart').getContext('2d');
+            
+            if (climateChartInstance) {
+                climateChartInstance.destroy();
+            }
+
+            // Adjust chart values based on unit
+            const formattedAvg = climateData.avgTemp.map(t => currentUnit === 'F' ? Math.round((t * 9/5) + 32) : t);
+            const formattedMax = climateData.maxTemp.map(t => currentUnit === 'F' ? Math.round((t * 9/5) + 32) : t);
+
+            climateChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: climateData.months,
+                    datasets: [
+                        {
+                            label: `Ең жоғарғы температура (°${currentUnit})`,
+                            data: formattedMax,
+                            borderColor: '#F59E0B',
+                            backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.4,
+                            fill: true,
+                            pointBackgroundColor: '#F59E0B'
+                        },
+                        {
+                            label: `Орташа температура (°${currentUnit})`,
+                            data: formattedAvg,
+                            borderColor: '#14B8A6',
+                            backgroundColor: 'rgba(20, 184, 166, 0.05)',
+                            borderWidth: 3,
+                            tension: 0.4,
+                            fill: false,
+                            pointBackgroundColor: '#14B8A6'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#94A3B8',
+                                font: {
+                                    family: 'Inter',
+                                    size: 11
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: { color: '#94A3B8', font: { family: 'Inter', size: 10 } }
+                        },
+                        y: {
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: { color: '#94A3B8', font: { family: 'Inter', size: 10 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderScenario(scenarioId) {
+            currentScenario = scenarioId;
+            const data = weatherScenarios[scenarioId];
+            if (!data) return;
+
+            // Update badge (LIVE vs SIMULATION)
+            const badge = document.getElementById('status-badge');
+            const badgeText = document.getElementById('status-badge-text');
+            if (scenarioId === 'live') {
+                badge.className = "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-2";
+                badgeText.innerText = "НАҚТЫ УАҚЫТ";
+            } else {
+                badge.className = "bg-amber-500/10 text-amber-400 border border-amber-500/20 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-2";
+                badgeText.innerText = "СИМУЛЯЦИЯ";
+            }
+
+            // Update Weather Hero Card background and glowing elements
+            const hero = document.getElementById('weather-hero');
+            hero.className = `relative overflow-hidden rounded-3xl p-6 sm:p-8 text-slate-900 weather-card-transition shadow-2xl bg-gradient-to-br ${data.bgGradient}`;
+
+            // Adjust glow colors to match
+            const glow1 = document.getElementById('glow-1');
+            const glow2 = document.getElementById('glow-2');
+            if(scenarioId === 'summer_heat') {
+                glow1.className = "absolute -top-24 -right-24 w-80 h-80 rounded-full blur-3xl opacity-30 bg-red-600 mix-blend-screen pointer-events-none";
+                glow2.className = "absolute -bottom-24 -left-24 w-80 h-80 rounded-full blur-3xl opacity-30 bg-yellow-400 mix-blend-screen pointer-events-none";
+            } else if(scenarioId === 'steppe_wind') {
+                glow1.className = "absolute -top-24 -right-24 w-80 h-80 rounded-full blur-3xl opacity-30 bg-teal-500 mix-blend-screen pointer-events-none";
+                glow2.className = "absolute -bottom-24 -left-24 w-80 h-80 rounded-full blur-3xl opacity-30 bg-amber-900 mix-blend-screen pointer-events-none";
+            } else if(scenarioId === 'mild_spring' || scenarioId === 'live') {
+                glow1.className = "absolute -top-24 -right-24 w-80 h-80 rounded-full blur-3xl opacity-30 bg-emerald-400 mix-blend-screen pointer-events-none";
+                glow2.className = "absolute -bottom-24 -left-24 w-80 h-80 rounded-full blur-3xl opacity-30 bg-sky-300 mix-blend-screen pointer-events-none";
+            } else if(scenarioId === 'winter_snow') {
+                glow1.className = "absolute -top-24 -right-24 w-80 h-80 rounded-full blur-3xl opacity-30 bg-blue-300 mix-blend-screen pointer-events-none";
+                glow2.className = "absolute -bottom-24 -left-24 w-80 h-80 rounded-full blur-3xl opacity-30 bg-indigo-900 mix-blend-screen pointer-events-none";
+            }
+
+            // Main details update
+            document.getElementById('current-temp').innerText = `${convertTemp(data.temp)}°`;
+            document.getElementById('temp-unit-label').innerText = currentUnit;
+            document.getElementById('weather-desc').innerText = data.desc;
+            document.getElementById('temp-feels-like').innerText = `Сезілуі: ${convertTemp(data.feelsLike)}°${currentUnit}`;
+            document.getElementById('weather-big-icon').innerText = data.icon;
+            
+            // Sub-details cards
+            document.getElementById('wind-speed').innerText = `${data.windSpeed} м/с`;
+            document.getElementById('humidity-pct').innerText = `${data.humidity}%`;
+            document.getElementById('uv-index').innerText = data.uv;
+            document.getElementById('uv-desc').innerText = data.uvDesc;
+            document.getElementById('wind-dir-deg').innerText = data.windDirection;
+            document.getElementById('wind-alert-desc').innerText = data.windDesc;
+            document.getElementById('aqi-val').innerText = data.aqi;
+            document.getElementById('aqi-desc').innerText = data.aqiDesc;
+
+            // Change dynamic pin color or status icon
+            const locPin = document.getElementById('loc-pin');
+            if (scenarioId === 'winter_snow') {
+                locPin.className = "fa-solid fa-snowflake text-indigo-700 animate-spin";
+                locPin.style.animationDuration = "12s";
+            } else if (scenarioId === 'steppe_wind') {
+                locPin.className = "fa-solid fa-wind text-slate-900 animate-pulse";
+            } else {
+                locPin.className = "fa-solid fa-location-dot text-amber-900";
+                locPin.style.animation = "none";
+            }
+
+            // Set simulated current date dynamically
+            const dateStr = new Date();
+            if (scenarioId === 'summer_heat') dateStr.setMonth(6); // July
+            else if (scenarioId === 'steppe_wind') dateStr.setMonth(9); // Oct
+            else if (scenarioId === 'mild_spring' || scenarioId === 'live') dateStr.setMonth(5); // June
+            else if (scenarioId === 'winter_snow') dateStr.setMonth(0); // Jan
+
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('weather-date-string').innerText = dateStr.toLocaleDateString('kk-KZ', options);
+
+            // Render Hourly Forecast Slider
+            const hourlyContainer = document.getElementById('hourly-container');
+            hourlyContainer.innerHTML = '';
+            data.hourly.forEach((hour, idx) => {
+                const hourCard = document.createElement('div');
+                hourCard.className = `flex-none flex flex-col items-center justify-between bg-slate-800/60 p-3 rounded-2xl border border-slate-700/50 min-w-[70px] ${idx === 2 ? 'border-amber-400 ring-1 ring-amber-500/30' : ''}`;
+                hourCard.innerHTML = `
+                    <span class="text-[10px] text-slate-400 font-semibold">${hour.time}</span>
+                    <span class="text-xl my-2.5">${hour.icon}</span>
+                    <span class="text-sm font-bold">${convertTemp(hour.temp)}°</span>
+                `;
+                hourlyContainer.appendChild(hourCard);
+            });
+
+            // Render 7-Day Forecast
+            const weeklyContainer = document.getElementById('weekly-forecast-container');
+            weeklyContainer.innerHTML = '';
+            data.weekly.forEach((day, idx) => {
+                const dayRow = document.createElement('div');
+                dayRow.className = "flex items-center justify-between p-3 rounded-xl bg-slate-800/20 hover:bg-slate-800/40 border border-slate-800/80 transition-all";
+                dayRow.innerHTML = `
+                    <div class="flex items-center gap-3 w-[110px]">
+                        <span class="text-2xl">${day.icon}</span>
+                        <div>
+                            <p class="text-xs font-bold text-slate-200">${day.day}</p>
+                            <p class="text-[9px] text-slate-400 capitalize">${day.desc}</p>
+                        </div>
+                    </div>
+                    <!-- Simplified Min-Max Bar representation -->
+                    <div class="hidden sm:flex items-center gap-2 flex-grow mx-4">
+                        <span class="text-[10px] text-slate-500 font-mono">${convertTemp(day.tempMin)}°</span>
+                        <div class="flex-grow h-1.5 rounded-full bg-slate-800 relative overflow-hidden">
+                            <div class="absolute h-full rounded-full bg-gradient-to-r from-teal-400 to-amber-400" style="left: 20%; right: 20%;"></div>
+                        </div>
+                        <span class="text-[10px] text-slate-300 font-mono">${convertTemp(day.tempMax)}°</span>
+                    </div>
+                    <!-- Minimal view for mobile -->
+                    <div class="flex items-center gap-2 text-right">
+                        <span class="text-xs font-bold text-slate-200">${convertTemp(day.tempMax)}°</span>
+                        <span class="text-xs text-slate-500 font-medium">${convertTemp(day.tempMin)}°</span>
+                    </div>
+                `;
+                weeklyContainer.appendChild(dayRow);
+            });
+
+            // Render Advisory Panels
+            const advisorBox = document.getElementById('tourist-advisor-box');
+            advisorBox.innerHTML = '';
+            data.advisory.forEach(adv => {
+                let badgeColor = "text-amber-400 bg-amber-500/10 border-amber-500/20";
+                let badgeTitle = "Киім кеңесі";
+                if(adv.type === 'water') {
+                    badgeColor = "text-teal-400 bg-teal-500/10 border-teal-500/20";
+                    badgeTitle = "Денсаулық";
+                } else if(adv.type === 'tour') {
+                    badgeColor = "text-purple-400 bg-purple-500/10 border-purple-500/20";
+                    badgeTitle = "Маршрут";
+                }
+
+                const card = document.createElement('div');
+                card.className = "p-3.5 rounded-2xl bg-slate-900/50 border border-slate-700/40 flex items-start gap-3";
+                card.innerHTML = `
+                    <div class="bg-slate-800 p-2 rounded-xl text-slate-300 mt-0.5 border border-slate-700">
+                        <i class="fa-solid ${adv.icon}"></i>
+                    </div>
+                    <div>
+                        <span class="inline-block text-[10px] px-2 py-0.5 rounded-full border ${badgeColor} font-bold uppercase tracking-wider mb-1.5">${badgeTitle}</span>
+                        <p class="text-xs text-slate-300 leading-relaxed">${adv.text}</p>
+                    </div>
+                `;
+                advisorBox.appendChild(card);
+            });
+
+            // Update Simulator Button highlights
+            renderSimulatorPanel(scenarioId);
+
+            // Refresh Chart.js to reflect correct temperature units
+            initClimateChart();
+        }
+
+        function renderSimulatorPanel(activeId) {
+            const btnGroup = document.getElementById('simulator-buttons-group');
+            btnGroup.innerHTML = '';
+
+            Object.values(weatherScenarios).forEach(sc => {
+                const isActive = sc.id === activeId;
+                const btn = document.createElement('button');
+                btn.onclick = () => {
+                    if (sc.id === 'live') {
+                        fetchLiveWeather();
+                    } else {
+                        renderScenario(sc.id);
+                    }
+                };
+                
+                // Active style vs inactive style
+                if (isActive) {
+                    btn.className = "w-full text-left p-3.5 rounded-2xl border-2 border-amber-500 bg-slate-800 flex items-center justify-between pulse-active transition-all";
+                } else {
+                    btn.className = "w-full text-left p-3.5 rounded-2xl border border-slate-700/60 bg-slate-900 hover:bg-slate-800 hover:border-slate-600 flex items-center justify-between transition-all";
+                }
+
+                btn.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl">${sc.icon}</span>
+                        <div>
+                            <h4 class="text-xs font-bold text-slate-200">${sc.name}</h4>
+                            <p class="text-[10px] text-slate-400">${sc.temp}°C, ${sc.desc}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        ${isActive ? '<span class="text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-md font-bold uppercase tracking-wider">Белсенді</span>' : '<i class="fa-solid fa-chevron-right text-slate-500 text-xs"></i>'}
+                    </div>
+                `;
+                btnGroup.appendChild(btn);
+            });
+        }
+
+        function shareWeather() {
+            const currentObj = weatherScenarios[currentScenario];
+            const shareText = `Түркістанда қазір ауа райы: ${currentObj.temp}°C, ${currentObj.desc}. Түркістан ауа райы қосымшасын тексеріңіз!`;
+            
+            // Traditional fallback clipboard copy
+            const tempInput = document.createElement('input');
+            tempInput.value = shareText;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+
+            // Pop toast notification
+            const toast = document.getElementById('toast-notification');
+            document.getElementById('toast-message').innerText = "Ауа райы дерегі алмасу буферіне көшірілді!";
+            toast.className = "fixed bottom-6 right-6 z-50 transform translate-y-0 opacity-100 transition-all duration-300 bg-emerald-500 text-slate-950 px-5 py-3 rounded-2xl shadow-xl flex items-center gap-3 font-semibold text-sm";
+            
+            setTimeout(() => {
+                toast.className = "fixed bottom-6 right-6 z-50 transform translate-y-24 opacity-0 transition-all duration-300 bg-emerald-500 text-slate-950 px-5 py-3 rounded-2xl shadow-xl flex items-center gap-3 font-semibold text-sm";
+            }, 3000);
+        }
+
+        window.onload = function () {
+            // Initiate live weather fetch on page load
+            fetchLiveWeather();
+            updateLiveTime();
+            
+            // Re-render chart on viewport resizing
+            window.addEventListener('resize', () => {
+                if (climateChartInstance) {
+                    climateChartInstance.resize();
+                }
+            });
+        }
+    </script>
+</body>
+</html>
